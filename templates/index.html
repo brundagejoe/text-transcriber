@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Audio Transcriber</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: Arial, sans-serif;
+        background-color: white;
+        color: black;
+        padding: 20px;
+        max-width: 600px;
+        margin: 0 auto;
+      }
+
+      .container {
+        border: 2px solid black;
+        border-radius: 8px;
+        padding: 20px;
+        background-color: white;
+      }
+
+      .waveform {
+        height: 80px;
+        background-color: lightgray;
+        border: 1px solid gray;
+        margin: 10px 0;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .waveform-bars {
+        display: flex;
+        align-items: center;
+        height: 100%;
+        padding: 10px;
+      }
+
+      .waveform-bar {
+        background-color: black;
+        margin-right: 1px;
+        min-width: 2px;
+        transition: height 0.1s ease;
+      }
+
+      .controls {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        margin: 10px 0;
+      }
+
+      button {
+        padding: 10px 20px;
+        border: 2px solid black;
+        background-color: lightgray;
+        color: black;
+        cursor: pointer;
+        font-size: 16px;
+        border-radius: 4px;
+      }
+
+      button:hover {
+        background-color: gray;
+        color: white;
+      }
+
+      button:disabled {
+        background-color: #ccc;
+        color: #666;
+        cursor: not-allowed;
+      }
+
+      .play-btn {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        font-size: 20px;
+      }
+
+      .clear-btn {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        font-size: 20px;
+      }
+
+      .transcribe-btn {
+        width: 100%;
+        padding: 15px;
+        font-size: 18px;
+        background-color: gray;
+        color: white;
+      }
+
+      .transcribe-btn:hover {
+        background-color: black;
+      }
+
+      .text-area {
+        width: 100%;
+        height: 200px;
+        padding: 15px;
+        border: 2px solid black;
+        border-radius: 4px;
+        font-family: Arial, sans-serif;
+        font-size: 14px;
+        resize: vertical;
+        margin: 10px 0;
+      }
+
+      .copy-btn {
+        float: right;
+        margin-top: 5px;
+        padding: 8px 16px;
+        font-size: 14px;
+      }
+
+      .status {
+        text-align: center;
+        margin: 10px 0;
+        font-size: 14px;
+        color: gray;
+      }
+
+      .loading {
+        color: blue;
+      }
+
+      .error {
+        color: red;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1 style="text-align: center; margin-bottom: 20px">Audio Transcriber</h1>
+
+      <!-- Waveform Display -->
+      <div class="waveform">
+        <div class="waveform-bars" id="waveform-bars">
+          <!-- Waveform bars will be generated here -->
+        </div>
+      </div>
+
+      <!-- Control Buttons -->
+      <div class="controls">
+        <button class="play-btn" id="play-btn" onclick="toggleRecording()">
+          ▶
+        </button>
+        <button class="clear-btn" id="clear-btn" onclick="clearRecording()">
+          ×
+        </button>
+      </div>
+
+      <!-- Transcribe Button -->
+      <button
+        class="transcribe-btn"
+        id="transcribe-btn"
+        onclick="transcribeAudio()"
+        disabled
+      >
+        Transcribe
+      </button>
+
+      <!-- Status -->
+      <div class="status" id="status">Ready to record</div>
+
+      <!-- Text Area -->
+      <textarea
+        class="text-area"
+        id="text-area"
+        placeholder="Transcribing text goes here.
+(it is editable too)"
+      ></textarea>
+
+      <!-- Copy Button -->
+      <button class="copy-btn" onclick="copyText()">Copy</button>
+    </div>
+
+    <script>
+      let isRecording = false;
+      let waveformInterval;
+
+      // Update waveform display
+      function updateWaveform() {
+        fetch("/api/get_waveform")
+          .then((response) => response.json())
+          .then((data) => {
+            const barsContainer = document.getElementById("waveform-bars");
+            barsContainer.innerHTML = "";
+
+            if (data.waveform && data.waveform.length > 0) {
+              data.waveform.forEach((amplitude) => {
+                const bar = document.createElement("div");
+                bar.className = "waveform-bar";
+                bar.style.height = Math.max(2, amplitude * 60) + "px";
+                barsContainer.appendChild(bar);
+              });
+            }
+          })
+          .catch((error) => console.error("Error fetching waveform:", error));
+      }
+
+      // Start waveform updates
+      function startWaveformUpdates() {
+        waveformInterval = setInterval(updateWaveform, 100);
+      }
+
+      // Stop waveform updates
+      function stopWaveformUpdates() {
+        if (waveformInterval) {
+          clearInterval(waveformInterval);
+          waveformInterval = null;
+        }
+      }
+
+      // Toggle recording
+      function toggleRecording() {
+        if (isRecording) {
+          stopRecording();
+        } else {
+          startRecording();
+        }
+      }
+
+      // Start recording
+      function startRecording() {
+        fetch("/api/start_recording", { method: "POST" })
+          .then((response) => response.json())
+          .then((data) => {
+            if (data.success) {
+              isRecording = true;
+              document.getElementById("play-btn").textContent = "⏸";
+              document.getElementById("transcribe-btn").disabled = true;
+              document.getElementById("status").textContent = "Recording...";
+              startWaveformUpdates();
+            } else {
+              document.getElementById("status").textContent =
+                "Error starting recording";
+            }
+          })
+          .catch((error) => {
+            console.error("Error:", error);
+            document.getElementById("status").textContent =
+              "Error starting recording";
+          });
+      }
+
+      // Stop recording
+      function stopRecording() {
+        fetch("/api/stop_recording", { method: "POST" })
+          .then((response) => response.json())
+          .then((data) => {
+            if (data.success) {
+              isRecording = false;
+              document.getElementById("play-btn").textContent = "▶";
+              document.getElementById("transcribe-btn").disabled = false;
+              document.getElementById("status").textContent =
+                "Recording stopped";
+              stopWaveformUpdates();
+            }
+          })
+          .catch((error) => {
+            console.error("Error:", error);
+            document.getElementById("status").textContent =
+              "Error stopping recording";
+          });
+      }
+
+      // Clear recording
+      function clearRecording() {
+        fetch("/api/clear_recording", { method: "POST" })
+          .then((response) => response.json())
+          .then((data) => {
+            if (data.success) {
+              isRecording = false;
+              document.getElementById("play-btn").textContent = "▶";
+              document.getElementById("transcribe-btn").disabled = true;
+              document.getElementById("status").textContent =
+                "Recording cleared";
+              stopWaveformUpdates();
+              updateWaveform(); // Clear waveform display
+            }
+          })
+          .catch((error) => {
+            console.error("Error:", error);
+            document.getElementById("status").textContent =
+              "Error clearing recording";
+          });
+      }
+
+      // Transcribe audio
+      function transcribeAudio() {
+        document.getElementById("transcribe-btn").textContent =
+          "Transcribing...";
+        document.getElementById("transcribe-btn").disabled = true;
+        document.getElementById("status").textContent = "Transcribing audio...";
+
+        fetch("/api/transcribe", { method: "POST" })
+          .then((response) => response.json())
+          .then((data) => {
+            document.getElementById("text-area").value = data.transcription;
+            document.getElementById("transcribe-btn").textContent =
+              "Transcribe";
+            document.getElementById("transcribe-btn").disabled = false;
+            document.getElementById("status").textContent =
+              "Transcription complete";
+          })
+          .catch((error) => {
+            console.error("Error:", error);
+            document.getElementById("transcribe-btn").textContent =
+              "Transcribe";
+            document.getElementById("transcribe-btn").disabled = false;
+            document.getElementById("status").textContent =
+              "Transcription error";
+          });
+      }
+
+      // Copy text
+      function copyText() {
+        const textArea = document.getElementById("text-area");
+        textArea.select();
+        document.execCommand("copy");
+        document.getElementById("status").textContent =
+          "Text copied to clipboard";
+      }
+
+      // Check status on page load
+      window.onload = function () {
+        fetch("/api/status")
+          .then((response) => response.json())
+          .then((data) => {
+            if (data.model_loaded) {
+              document.getElementById("status").textContent = "Ready to record";
+            } else {
+              document.getElementById("status").textContent =
+                "Loading Whisper model...";
+              document.getElementById("status").className = "status loading";
+            }
+          })
+          .catch((error) => {
+            console.error("Error:", error);
+            document.getElementById("status").textContent =
+              "Error connecting to server";
+          });
+      };
+    </script>
+  </body>
+</html>
