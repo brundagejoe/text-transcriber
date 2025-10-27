@@ -4,6 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Audio Transcriber</title>
+    <!-- React CDN -->
+    <script
+      crossorigin
+      src="https://unpkg.com/react@18/umd/react.development.js"
+    ></script>
+    <script
+      crossorigin
+      src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"
+    ></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
     <style>
       * {
         margin: 0;
@@ -29,8 +39,9 @@
 
       .waveform {
         height: 80px;
-        background-color: lightgray;
+        background-color: transparent;
         border: 1px solid gray;
+        border-radius: 8px;
         margin: 10px 0;
         position: relative;
         overflow: hidden;
@@ -79,29 +90,54 @@
       }
 
       .play-btn {
-        width: 50px;
-        height: 50px;
+        width: 40px;
+        height: 40px;
         border-radius: 50%;
-        font-size: 20px;
+        font-size: 16px;
+        background-color: transparent;
+        border: 1px solid gray;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s ease;
+      }
+
+      .play-btn:hover {
+        transform: scale(1.1);
+        background-color: lightgray;
       }
 
       .clear-btn {
-        width: 50px;
-        height: 50px;
+        width: 40px;
+        height: 40px;
         border-radius: 50%;
-        font-size: 20px;
+        font-size: 16px;
+        background-color: transparent;
+        border: 1px solid gray;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s ease;
+      }
+
+      .clear-btn:hover {
+        transform: scale(1.1);
+        background-color: lightgray;
       }
 
       .transcribe-btn {
         width: 100%;
         padding: 15px;
         font-size: 18px;
-        background-color: gray;
+        background-color: #333;
         color: white;
+        border: none;
       }
 
       .transcribe-btn:hover {
-        background-color: black;
+        background-color: #000;
       }
 
       .text-area {
@@ -140,218 +176,222 @@
     </style>
   </head>
   <body>
-    <div class="container">
-      <h1 style="text-align: center; margin-bottom: 20px">Audio Transcriber</h1>
+    {% raw %}
+    <script type="text/babel">
+      const { useState, useEffect, useRef, useCallback } = React;
 
-      <!-- Waveform Display -->
-      <div class="waveform">
-        <div class="waveform-bars" id="waveform-bars">
-          <!-- Waveform bars will be generated here -->
-        </div>
-      </div>
+      // Custom hook for audio recording logic
+      function useAudioRecording() {
+        const [isRecording, setIsRecording] = useState(false);
+        const [waveformData, setWaveformData] = useState([]);
+        const waveformIntervalRef = useRef(null);
 
-      <!-- Control Buttons -->
-      <div class="controls">
-        <button class="play-btn" id="play-btn" onclick="toggleRecording()">
-          ▶
-        </button>
-        <button class="clear-btn" id="clear-btn" onclick="clearRecording()">
-          ×
-        </button>
-      </div>
+        const updateWaveform = useCallback(async () => {
+          try {
+            const response = await fetch("/api/get_waveform");
+            const data = await response.json();
+            setWaveformData(data.waveform || []);
+          } catch (error) {
+            console.error("Error fetching waveform:", error);
+          }
+        }, []);
 
-      <!-- Transcribe Button -->
-      <button
-        class="transcribe-btn"
-        id="transcribe-btn"
-        onclick="transcribeAudio()"
-        disabled
-      >
-        Transcribe
-      </button>
+        const startRecording = useCallback(async () => {
+          try {
+            const response = await fetch("/api/start_recording", {
+              method: "POST",
+            });
+            const data = await response.json();
+            if (data.success) {
+              setIsRecording(true);
+            } else {
+              console.error("Error starting recording");
+            }
+          } catch (error) {
+            console.error("Error:", error);
+          }
+        }, []);
 
-      <!-- Status -->
-      <div class="status" id="status">Ready to record</div>
+        const stopRecording = useCallback(async () => {
+          try {
+            const response = await fetch("/api/stop_recording", {
+              method: "POST",
+            });
+            const data = await response.json();
+            if (data.success) {
+              setIsRecording(false);
+              // Check if we now have audio available
+              const statusResponse = await fetch("/api/status");
+              const statusData = await statusResponse.json();
+              return statusData.has_audio;
+            }
+          } catch (error) {
+            console.error("Error:", error);
+          }
+          return false;
+        }, []);
 
-      <!-- Text Area -->
-      <textarea
-        class="text-area"
-        id="text-area"
-        placeholder="Transcribing text goes here.
+        const clearRecording = useCallback(async () => {
+          try {
+            const response = await fetch("/api/clear_recording", {
+              method: "POST",
+            });
+            const data = await response.json();
+            if (data.success) {
+              setIsRecording(false);
+              setWaveformData([]);
+              return true; // Indicates clearing was successful
+            }
+          } catch (error) {
+            console.error("Error:", error);
+          }
+          return false;
+        }, []);
+
+        // Start/stop waveform polling based on recording state
+        useEffect(() => {
+          if (isRecording) {
+            waveformIntervalRef.current = setInterval(updateWaveform, 100);
+          } else {
+            if (waveformIntervalRef.current) {
+              clearInterval(waveformIntervalRef.current);
+              waveformIntervalRef.current = null;
+            }
+          }
+
+          return () => {
+            if (waveformIntervalRef.current) {
+              clearInterval(waveformIntervalRef.current);
+            }
+          };
+        }, [isRecording, updateWaveform]);
+
+        return {
+          isRecording,
+          waveformData,
+          startRecording,
+          stopRecording,
+          clearRecording,
+        };
+      }
+
+      // Main AudioTranscriber component
+      function AudioTranscriber() {
+        const [transcription, setTranscription] = useState("");
+        const [isTranscribing, setIsTranscribing] = useState(false);
+        const [hasAudio, setHasAudio] = useState(false);
+
+        const {
+          isRecording,
+          waveformData,
+          startRecording,
+          stopRecording,
+          clearRecording,
+        } = useAudioRecording();
+
+        const toggleRecording = useCallback(async () => {
+          if (isRecording) {
+            const hasAudioAfterStop = await stopRecording();
+            setHasAudio(hasAudioAfterStop);
+          } else {
+            await startRecording();
+          }
+        }, [isRecording, startRecording, stopRecording]);
+
+        const transcribeAudio = useCallback(async () => {
+          setIsTranscribing(true);
+          try {
+            const response = await fetch("/api/transcribe", { method: "POST" });
+            const data = await response.json();
+            setTranscription(data.transcription);
+          } catch (error) {
+            console.error("Error:", error);
+          } finally {
+            setIsTranscribing(false);
+          }
+        }, []);
+
+        const copyText = useCallback(() => {
+          navigator.clipboard.writeText(transcription);
+        }, [transcription]);
+
+        // Check status on mount
+        useEffect(() => {
+          fetch("/api/status")
+            .then((response) => response.json())
+            .then((data) => {
+              setHasAudio(data.has_audio);
+              console.log("Model loaded:", data.model_loaded);
+            })
+            .catch((error) => {
+              console.error("Error:", error);
+            });
+        }, []);
+
+        return (
+          <div className="container">
+            <h1 style={{ textAlign: "center", marginBottom: "20px" }}>
+              Audio Transcriber
+            </h1>
+
+            {/* Waveform Display */}
+            <div className="waveform">
+              <div className="waveform-bars">
+                {waveformData.map((amplitude, index) => (
+                  <div
+                    key={index}
+                    className="waveform-bar"
+                    style={{ height: Math.max(2, amplitude * 100) + "px" }}
+                  />
+                ))}
+              </div>
+            </div>
+
+            {/* Control Buttons */}
+            <div className="controls">
+              <button className="play-btn" onClick={toggleRecording}>
+                {isRecording ? "⏸" : "▶"}
+              </button>
+              <button
+                className="clear-btn"
+                onClick={async () => {
+                  await clearRecording();
+                  setHasAudio(false);
+                }}
+              >
+                ×
+              </button>
+            </div>
+
+            {/* Transcribe Button */}
+            <button
+              className="transcribe-btn"
+              onClick={transcribeAudio}
+              disabled={!hasAudio || isTranscribing}
+            >
+              {isTranscribing ? "Transcribing..." : "Transcribe"}
+            </button>
+
+            {/* Text Area */}
+            <textarea
+              className="text-area"
+              value={transcription}
+              onChange={(e) => setTranscription(e.target.value)}
+              placeholder="Transcribing text goes here.
 (it is editable too)"
-      ></textarea>
+            />
 
-      <!-- Copy Button -->
-      <button class="copy-btn" onclick="copyText()">Copy</button>
-    </div>
-
-    <script>
-      let isRecording = false;
-      let waveformInterval;
-
-      // Update waveform display
-      function updateWaveform() {
-        fetch("/api/get_waveform")
-          .then((response) => response.json())
-          .then((data) => {
-            const barsContainer = document.getElementById("waveform-bars");
-            barsContainer.innerHTML = "";
-
-            if (data.waveform && data.waveform.length > 0) {
-              data.waveform.forEach((amplitude) => {
-                const bar = document.createElement("div");
-                bar.className = "waveform-bar";
-                bar.style.height = Math.max(2, amplitude * 60) + "px";
-                barsContainer.appendChild(bar);
-              });
-            }
-          })
-          .catch((error) => console.error("Error fetching waveform:", error));
+            {/* Copy Button */}
+            <button className="copy-btn" onClick={copyText}>
+              Copy
+            </button>
+          </div>
+        );
       }
 
-      // Start waveform updates
-      function startWaveformUpdates() {
-        waveformInterval = setInterval(updateWaveform, 100);
-      }
-
-      // Stop waveform updates
-      function stopWaveformUpdates() {
-        if (waveformInterval) {
-          clearInterval(waveformInterval);
-          waveformInterval = null;
-        }
-      }
-
-      // Toggle recording
-      function toggleRecording() {
-        if (isRecording) {
-          stopRecording();
-        } else {
-          startRecording();
-        }
-      }
-
-      // Start recording
-      function startRecording() {
-        fetch("/api/start_recording", { method: "POST" })
-          .then((response) => response.json())
-          .then((data) => {
-            if (data.success) {
-              isRecording = true;
-              document.getElementById("play-btn").textContent = "⏸";
-              document.getElementById("transcribe-btn").disabled = true;
-              document.getElementById("status").textContent = "Recording...";
-              startWaveformUpdates();
-            } else {
-              document.getElementById("status").textContent =
-                "Error starting recording";
-            }
-          })
-          .catch((error) => {
-            console.error("Error:", error);
-            document.getElementById("status").textContent =
-              "Error starting recording";
-          });
-      }
-
-      // Stop recording
-      function stopRecording() {
-        fetch("/api/stop_recording", { method: "POST" })
-          .then((response) => response.json())
-          .then((data) => {
-            if (data.success) {
-              isRecording = false;
-              document.getElementById("play-btn").textContent = "▶";
-              document.getElementById("transcribe-btn").disabled = false;
-              document.getElementById("status").textContent =
-                "Recording stopped";
-              stopWaveformUpdates();
-            }
-          })
-          .catch((error) => {
-            console.error("Error:", error);
-            document.getElementById("status").textContent =
-              "Error stopping recording";
-          });
-      }
-
-      // Clear recording
-      function clearRecording() {
-        fetch("/api/clear_recording", { method: "POST" })
-          .then((response) => response.json())
-          .then((data) => {
-            if (data.success) {
-              isRecording = false;
-              document.getElementById("play-btn").textContent = "▶";
-              document.getElementById("transcribe-btn").disabled = true;
-              document.getElementById("status").textContent =
-                "Recording cleared";
-              stopWaveformUpdates();
-              updateWaveform(); // Clear waveform display
-            }
-          })
-          .catch((error) => {
-            console.error("Error:", error);
-            document.getElementById("status").textContent =
-              "Error clearing recording";
-          });
-      }
-
-      // Transcribe audio
-      function transcribeAudio() {
-        document.getElementById("transcribe-btn").textContent =
-          "Transcribing...";
-        document.getElementById("transcribe-btn").disabled = true;
-        document.getElementById("status").textContent = "Transcribing audio...";
-
-        fetch("/api/transcribe", { method: "POST" })
-          .then((response) => response.json())
-          .then((data) => {
-            document.getElementById("text-area").value = data.transcription;
-            document.getElementById("transcribe-btn").textContent =
-              "Transcribe";
-            document.getElementById("transcribe-btn").disabled = false;
-            document.getElementById("status").textContent =
-              "Transcription complete";
-          })
-          .catch((error) => {
-            console.error("Error:", error);
-            document.getElementById("transcribe-btn").textContent =
-              "Transcribe";
-            document.getElementById("transcribe-btn").disabled = false;
-            document.getElementById("status").textContent =
-              "Transcription error";
-          });
-      }
-
-      // Copy text
-      function copyText() {
-        const textArea = document.getElementById("text-area");
-        textArea.select();
-        document.execCommand("copy");
-        document.getElementById("status").textContent =
-          "Text copied to clipboard";
-      }
-
-      // Check status on page load
-      window.onload = function () {
-        fetch("/api/status")
-          .then((response) => response.json())
-          .then((data) => {
-            if (data.model_loaded) {
-              document.getElementById("status").textContent = "Ready to record";
-            } else {
-              document.getElementById("status").textContent =
-                "Loading Whisper model...";
-              document.getElementById("status").className = "status loading";
-            }
-          })
-          .catch((error) => {
-            console.error("Error:", error);
-            document.getElementById("status").textContent =
-              "Error connecting to server";
-          });
-      };
+      // Render the app
+      ReactDOM.render(<AudioTranscriber />, document.body);
     </script>
+    {% endraw %}
   </body>
 </html>
