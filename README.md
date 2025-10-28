@@ -1,6 +1,6 @@
 A web-based audio transcription app using OpenAI's Whisper model locally.
 
-<img width="781" height="841" alt="image" src="https://github.com/user-attachments/assets/09cb9896-5d64-4e25-b24b-a782a8d30b69" />
+<img width="814" height="845" alt="image" src="https://github.com/user-attachments/assets/20bd214f-5e6d-48ae-b179-56c1d60d21af" />
 
 
 ## What it does
