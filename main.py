@@ -22,7 +22,6 @@ class AudioTranscriber:
         self.audio_frames = []
         self.recording_stream = None
         self.whisper_model = None
-        self.waveform_data = []
 
         # Load Whisper model in background
         threading.Thread(target=self.load_whisper_model, daemon=True).start()
@@ -40,12 +39,6 @@ class AudioTranscriber:
         """Callback for audio recording"""
         if self.is_recording:
             self.audio_frames.append(indata.copy())
-            # Store waveform data (use RMS for simple visualization)
-            rms = np.sqrt(np.mean(indata**2))
-            self.waveform_data.append(rms)
-            # Keep only last 200 samples for display
-            if len(self.waveform_data) > 200:
-                self.waveform_data = self.waveform_data[-200:]
 
     def start_recording(self):
         """Start audio recording"""
@@ -54,7 +47,6 @@ class AudioTranscriber:
 
         self.is_recording = True
         self.audio_frames = []
-        self.waveform_data = []
 
         try:
             self.recording_stream = sd.InputStream(
@@ -77,7 +69,6 @@ class AudioTranscriber:
 
         self.is_recording = True
         # Don't clear existing audio_frames - append to them
-        self.waveform_data = []
 
         try:
             self.recording_stream = sd.InputStream(
@@ -110,7 +101,6 @@ class AudioTranscriber:
         """Clear current recording"""
         self.stop_recording()
         self.audio_frames = []
-        self.waveform_data = []
 
     def transcribe_audio(self):
         """Transcribe recorded audio using Whisper"""
@@ -175,13 +165,6 @@ def stop_recording():
 def clear_recording():
     transcriber.clear_recording()
     return jsonify({'success': True})
-
-
-@app.route('/api/get_waveform', methods=['GET'])
-def get_waveform():
-    # Convert numpy float32 to regular Python floats for JSON serialization
-    waveform_data = [float(x) for x in transcriber.waveform_data]
-    return jsonify({'waveform': waveform_data})
 
 
 @app.route('/api/transcribe', methods=['POST'])

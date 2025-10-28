@@ -42,23 +42,35 @@
         background-color: transparent;
         border: 1px solid gray;
         border-radius: 8px;
-        margin: 10px 0;
+        margin: 10px auto;
         position: relative;
         overflow: hidden;
+        width: 300px;
       }
 
       .waveform-bars {
         display: flex;
         align-items: center;
+        justify-content: center;
         height: 100%;
         padding: 10px;
+        gap: 2px;
       }
 
       .waveform-bar {
         background-color: black;
-        margin-right: 1px;
         min-width: 2px;
         transition: height 0.1s ease;
+        animation: pulse 0.5s ease-in-out infinite alternate;
+      }
+
+      @keyframes pulse {
+        0% {
+          height: 2px;
+        }
+        100% {
+          height: 60px;
+        }
       }
 
       .controls {
@@ -183,19 +195,7 @@
       // Custom hook for audio recording logic
       function useAudioRecording() {
         const [isRecording, setIsRecording] = useState(false);
-        const [waveformData, setWaveformData] = useState([]);
         const [hasExistingAudio, setHasExistingAudio] = useState(false);
-        const waveformIntervalRef = useRef(null);
-
-        const updateWaveform = useCallback(async () => {
-          try {
-            const response = await fetch("/api/get_waveform");
-            const data = await response.json();
-            setWaveformData(data.waveform || []);
-          } catch (error) {
-            console.error("Error fetching waveform:", error);
-          }
-        }, []);
 
         const startRecording = useCallback(async () => {
           try {
@@ -244,7 +244,6 @@
             const data = await response.json();
             if (data.success) {
               setIsRecording(false);
-              setWaveformData([]);
               setHasExistingAudio(false); // Reset the flag
               return true; // Indicates clearing was successful
             }
@@ -254,27 +253,8 @@
           return false;
         }, []);
 
-        // Start/stop waveform polling based on recording state
-        useEffect(() => {
-          if (isRecording) {
-            waveformIntervalRef.current = setInterval(updateWaveform, 100);
-          } else {
-            if (waveformIntervalRef.current) {
-              clearInterval(waveformIntervalRef.current);
-              waveformIntervalRef.current = null;
-            }
-          }
-
-          return () => {
-            if (waveformIntervalRef.current) {
-              clearInterval(waveformIntervalRef.current);
-            }
-          };
-        }, [isRecording, updateWaveform]);
-
         return {
           isRecording,
-          waveformData,
           hasExistingAudio,
           startRecording,
           stopRecording,
@@ -290,7 +270,6 @@
 
         const {
           isRecording,
-          waveformData,
           hasExistingAudio,
           startRecording,
           stopRecording,
@@ -323,6 +302,43 @@
           navigator.clipboard.writeText(transcription);
         }, [transcription]);
 
+        // Keyboard shortcuts
+        useEffect(() => {
+          const handleKeyDown = (event) => {
+            // Only trigger shortcuts if textarea is not focused
+            if (document.activeElement.tagName === "TEXTAREA") {
+              return;
+            }
+
+            switch (event.code) {
+              case "Space":
+                event.preventDefault();
+                toggleRecording();
+                break;
+              case "Backspace":
+                event.preventDefault();
+                clearRecording();
+                setHasAudio(false);
+                break;
+              case "Enter":
+                event.preventDefault();
+                if (hasAudio && !isTranscribing) {
+                  transcribeAudio();
+                }
+                break;
+            }
+          };
+
+          document.addEventListener("keydown", handleKeyDown);
+          return () => document.removeEventListener("keydown", handleKeyDown);
+        }, [
+          toggleRecording,
+          clearRecording,
+          transcribeAudio,
+          hasAudio,
+          isTranscribing,
+        ]);
+
         // Check status on mount
         useEffect(() => {
           fetch("/api/status")
@@ -345,13 +361,19 @@
             {/* Waveform Display */}
             <div className="waveform">
               <div className="waveform-bars">
-                {waveformData.map((amplitude, index) => (
-                  <div
-                    key={index}
-                    className="waveform-bar"
-                    style={{ height: Math.max(2, amplitude * 100) + "px" }}
-                  />
-                ))}
+                {isRecording
+                  ? // Generate animated bars when recording
+                    Array.from({ length: 25 }, (_, index) => (
+                      <div
+                        key={index}
+                        className="waveform-bar"
+                        style={{
+                          height: Math.random() * 50 + 10 + "px",
+                          animationDelay: Math.random() * 0.5 + "s",
+                        }}
+                      />
+                    ))
+                  : null}
               </div>
             </div>
 
