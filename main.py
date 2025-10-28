@@ -70,6 +70,29 @@ class AudioTranscriber:
             self.is_recording = False
             return False
 
+    def append_recording(self):
+        """Start recording and append to existing audio"""
+        if self.is_recording:
+            return False
+
+        self.is_recording = True
+        # Don't clear existing audio_frames - append to them
+        self.waveform_data = []
+
+        try:
+            self.recording_stream = sd.InputStream(
+                samplerate=16000,
+                channels=1,
+                dtype=np.float32,
+                callback=self.audio_callback
+            )
+            self.recording_stream.start()
+            return True
+        except Exception as e:
+            print(f"Error starting recording: {e}")
+            self.is_recording = False
+            return False
+
     def stop_recording(self):
         """Stop audio recording"""
         if not self.is_recording:
@@ -133,6 +156,12 @@ def index():
 @app.route('/api/start_recording', methods=['POST'])
 def start_recording():
     success = transcriber.start_recording()
+    return jsonify({'success': success})
+
+
+@app.route('/api/append_recording', methods=['POST'])
+def append_recording():
+    success = transcriber.append_recording()
     return jsonify({'success': success})
 
 

@@ -184,6 +184,7 @@
       function useAudioRecording() {
         const [isRecording, setIsRecording] = useState(false);
         const [waveformData, setWaveformData] = useState([]);
+        const [hasExistingAudio, setHasExistingAudio] = useState(false);
         const waveformIntervalRef = useRef(null);
 
         const updateWaveform = useCallback(async () => {
@@ -198,7 +199,10 @@
 
         const startRecording = useCallback(async () => {
           try {
-            const response = await fetch("/api/start_recording", {
+            const endpoint = hasExistingAudio
+              ? "/api/append_recording"
+              : "/api/start_recording";
+            const response = await fetch(endpoint, {
               method: "POST",
             });
             const data = await response.json();
@@ -210,7 +214,7 @@
           } catch (error) {
             console.error("Error:", error);
           }
-        }, []);
+        }, [hasExistingAudio]);
 
         const stopRecording = useCallback(async () => {
           try {
@@ -220,6 +224,7 @@
             const data = await response.json();
             if (data.success) {
               setIsRecording(false);
+              setHasExistingAudio(true); // Mark that we now have audio
               // Check if we now have audio available
               const statusResponse = await fetch("/api/status");
               const statusData = await statusResponse.json();
@@ -240,6 +245,7 @@
             if (data.success) {
               setIsRecording(false);
               setWaveformData([]);
+              setHasExistingAudio(false); // Reset the flag
               return true; // Indicates clearing was successful
             }
           } catch (error) {
@@ -269,6 +275,7 @@
         return {
           isRecording,
           waveformData,
+          hasExistingAudio,
           startRecording,
           stopRecording,
           clearRecording,
@@ -284,6 +291,7 @@
         const {
           isRecording,
           waveformData,
+          hasExistingAudio,
           startRecording,
           stopRecording,
           clearRecording,
@@ -377,8 +385,7 @@
               className="text-area"
               value={transcription}
               onChange={(e) => setTranscription(e.target.value)}
-              placeholder="Transcribing text goes here.
-(it is editable too)"
+              placeholder="Record text and hit transcribe"
             />
 
             {/* Copy Button */}
