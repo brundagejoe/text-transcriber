@@ -30,7 +30,8 @@ class AudioTranscriber:
         """Load Whisper model in background thread"""
         try:
             print("Loading Whisper model...")
-            self.whisper_model = whisper.load_model("base")
+            # Load model with CPU device and FP32 precision to avoid FP16 warning
+            self.whisper_model = whisper.load_model("base", device="cpu")
             print("Whisper model loaded successfully")
         except Exception as e:
             print(f"Error loading Whisper model: {e}")
@@ -121,8 +122,13 @@ class AudioTranscriber:
                 wf.writeframes(audio_int16.tobytes())
                 wf.close()
 
-                # Transcribe with Whisper
-                result = self.whisper_model.transcribe(tmp_file.name)
+                # Transcribe with Whisper, suppressing FP16 warning
+                import warnings
+                with warnings.catch_warnings():
+                    warnings.filterwarnings(
+                        "ignore", message="FP16 is not supported on CPU")
+                    result = self.whisper_model.transcribe(
+                        tmp_file.name, fp16=False)
                 transcription = result["text"].strip()
 
                 # Clean up
