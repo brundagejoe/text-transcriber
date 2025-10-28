@@ -18,7 +18,7 @@ uv sync
 2. Start the app:
 
 ```bash
-uv run python main.py
+uv run main.py
 ```
 
 3. Open http://localhost:5555 in your browser
