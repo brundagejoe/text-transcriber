@@ -1,6 +1,7 @@
-# Audio Transcriber
-
 A web-based audio transcription app using OpenAI's Whisper model locally.
+
+<img width="781" height="841" alt="image" src="https://github.com/user-attachments/assets/09cb9896-5d64-4e25-b24b-a782a8d30b69" />
+
 
 ## What it does
 
