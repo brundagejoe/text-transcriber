@@ -22,30 +22,58 @@
       }
 
       body {
-        font-family: Arial, sans-serif;
-        background-color: white;
-        color: black;
-        padding: 20px;
-        max-width: 600px;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          "Helvetica Neue", Arial, sans-serif;
+        background-color: #ffffff;
+        color: #37352f;
+        padding: 0;
+        line-height: 1.5;
+        font-size: 16px;
+      }
+
+      .app-container {
+        max-width: 800px;
         margin: 0 auto;
+        padding: 24px 20px;
+        min-height: 100vh;
+      }
+
+      .header {
+        margin-bottom: 24px;
+      }
+
+      h1 {
+        font-size: 2em;
+        font-weight: 700;
+        color: #37352f;
+        margin-bottom: 6px;
+        line-height: 1.2;
+      }
+
+      .subtitle {
+        font-size: 1em;
+        color: #787774;
+        margin-bottom: 20px;
       }
 
       .container {
-        border: 2px solid black;
-        border-radius: 8px;
-        padding: 20px;
-        background-color: white;
+        background-color: #ffffff;
+        border-radius: 6px;
+        padding: 24px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        border: 1px solid #e9e9e7;
       }
 
       .waveform {
         height: 80px;
-        background-color: transparent;
-        border: 1px solid gray;
-        border-radius: 8px;
-        margin: 10px auto;
+        background-color: #f7f6f3;
+        border: 1px solid #e9e9e7;
+        border-radius: 6px;
+        margin: 20px auto;
         position: relative;
         overflow: hidden;
-        width: 300px;
+        width: 100%;
+        max-width: 350px;
       }
 
       .waveform-bars {
@@ -53,137 +81,287 @@
         align-items: center;
         justify-content: center;
         height: 100%;
-        padding: 10px;
-        gap: 2px;
+        padding: 20px;
+        gap: 3px;
       }
 
       .waveform-bar {
-        background-color: black;
-        min-width: 2px;
+        background-color: #37352f;
+        min-width: 3px;
+        border-radius: 1.5px;
         transition: height 0.1s ease;
         animation: pulse 0.5s ease-in-out infinite alternate;
       }
 
       @keyframes pulse {
         0% {
-          height: 2px;
+          height: 4px;
         }
         100% {
-          height: 60px;
+          height: 70px;
         }
       }
 
       .controls {
         display: flex;
         justify-content: center;
-        gap: 10px;
-        margin: 10px 0;
+        gap: 12px;
+        margin: 20px 0;
       }
 
       button {
-        padding: 10px 20px;
-        border: 2px solid black;
-        background-color: lightgray;
-        color: black;
+        font-family: inherit;
         cursor: pointer;
-        font-size: 16px;
-        border-radius: 4px;
+        font-size: 14px;
+        font-weight: 500;
+        border-radius: 6px;
+        transition: all 0.2s ease;
+        border: none;
+        outline: none;
       }
 
-      button:hover {
-        background-color: gray;
-        color: white;
+      button:focus-visible {
+        outline: 2px solid #2383e2;
+        outline-offset: 2px;
       }
 
       button:disabled {
-        background-color: #ccc;
-        color: #666;
+        opacity: 0.5;
         cursor: not-allowed;
       }
 
       .play-btn {
-        width: 40px;
-        height: 40px;
-        border-radius: 50%;
-        font-size: 16px;
-        background-color: transparent;
-        border: 1px solid gray;
-        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        padding: 10px 20px;
+        font-size: 14px;
+        font-weight: 500;
+        background-color: #37352f;
+        color: #ffffff;
+        border-radius: 6px;
         display: flex;
         align-items: center;
         justify-content: center;
+        gap: 6px;
         transition: all 0.2s ease;
+        min-width: 100px;
       }
 
-      .play-btn:hover {
-        transform: scale(1.1);
-        background-color: lightgray;
+      .play-btn:hover:not(:disabled) {
+        background-color: #2f2e2a;
+        transform: translateY(-1px);
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+      }
+
+      .play-btn.recording {
+        background-color: #e16259;
+        animation: recording-pulse 1.5s ease-in-out infinite;
+      }
+
+      @keyframes recording-pulse {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.02);
+        }
       }
 
       .clear-btn {
-        width: 40px;
-        height: 40px;
-        border-radius: 50%;
-        font-size: 16px;
-        background-color: transparent;
-        border: 1px solid gray;
-        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        padding: 10px 16px;
+        font-size: 14px;
+        font-weight: 500;
+        background-color: #ffffff;
+        color: #787774;
+        border: 1px solid #e9e9e7;
+        border-radius: 6px;
         display: flex;
         align-items: center;
         justify-content: center;
         transition: all 0.2s ease;
+        min-width: 80px;
       }
 
-      .clear-btn:hover {
-        transform: scale(1.1);
-        background-color: lightgray;
+      .clear-btn:hover:not(:disabled) {
+        background-color: #f7f6f3;
+        color: #37352f;
+        transform: translateY(-1px);
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
       }
 
       .transcribe-btn {
         width: 100%;
-        padding: 15px;
-        font-size: 18px;
-        background-color: #333;
-        color: white;
-        border: none;
+        padding: 12px 24px;
+        font-size: 16px;
+        font-weight: 500;
+        background-color: #37352f;
+        color: #ffffff;
+        border-radius: 6px;
+        margin: 20px 0;
+        transition: all 0.2s ease;
       }
 
-      .transcribe-btn:hover {
-        background-color: #000;
+      .transcribe-btn:hover:not(:disabled) {
+        background-color: #2f2e2a;
+        transform: translateY(-1px);
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+      }
+
+      .transcribe-btn:disabled {
+        background-color: #e9e9e7;
+        color: #9b9a97;
       }
 
       .text-area {
         width: 100%;
-        height: 200px;
-        padding: 15px;
-        border: 2px solid black;
-        border-radius: 4px;
-        font-family: Arial, sans-serif;
-        font-size: 14px;
+        min-height: 150px;
+        padding: 16px;
+        border: 1px solid #e9e9e7;
+        border-radius: 6px;
+        font-family: inherit;
+        font-size: 16px;
+        line-height: 1.5;
         resize: vertical;
-        margin: 10px 0;
+        margin: 20px 0 0 0;
+        background-color: #ffffff;
+        color: #37352f;
+        transition: border-color 0.2s ease;
+      }
+
+      .text-area:focus {
+        outline: none;
+        border-color: #2383e2;
+        box-shadow: 0 0 0 2px rgba(35, 131, 226, 0.1);
+      }
+
+      .text-area::placeholder {
+        color: #9b9a97;
+      }
+
+      .text-area-container {
+        position: relative;
+        margin: 20px 0;
       }
 
       .copy-btn {
-        float: right;
-        margin-top: 5px;
-        padding: 8px 16px;
-        font-size: 14px;
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        padding: 6px 12px;
+        font-size: 12px;
+        font-weight: 500;
+        background-color: #ffffff;
+        color: #37352f;
+        border: 1px solid #e9e9e7;
+        border-radius: 4px;
+        transition: all 0.2s ease;
+        z-index: 1;
+      }
+
+      .copy-btn:hover {
+        background-color: #f7f6f3;
+        transform: translateY(-1px);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
       }
 
       .status {
         text-align: center;
-        margin: 10px 0;
+        margin: 16px 0;
         font-size: 14px;
-        color: gray;
+        color: #787774;
+        padding: 12px;
+        background-color: #f7f6f3;
+        border-radius: 6px;
+        border: 1px solid #e9e9e7;
       }
 
       .loading {
-        color: blue;
+        color: #2383e2;
       }
 
       .error {
-        color: red;
+        color: #e16259;
+      }
+
+      .info-callout {
+        background-color: #f1f1ef;
+        border-radius: 6px;
+        padding: 12px;
+        margin: 16px 0;
+        border-left: 3px solid #fbd38d;
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+      }
+
+      .info-icon {
+        color: #fbd38d;
+        font-size: 14px;
+        margin-top: 2px;
+      }
+
+      .info-text {
+        color: #37352f;
+        font-size: 13px;
+        line-height: 1.5;
+      }
+
+      .keyboard-shortcuts {
+        margin-top: 20px;
+        padding: 12px;
+        background-color: #f7f6f3;
+        border-radius: 6px;
+        border: 1px solid #e9e9e7;
+      }
+
+      .keyboard-shortcuts h3 {
+        font-size: 13px;
+        font-weight: 600;
+        color: #37352f;
+        margin-bottom: 6px;
+      }
+
+      .shortcut-list {
+        font-size: 12px;
+        color: #787774;
+        line-height: 1.5;
+      }
+
+      .shortcut-list div {
+        margin-bottom: 3px;
+      }
+
+      .shortcut-key {
+        background-color: #e9e9e7;
+        padding: 2px 5px;
+        border-radius: 3px;
+        font-family: monospace;
+        font-size: 11px;
+        margin-right: 6px;
+      }
+
+      @media (max-width: 768px) {
+        .app-container {
+          padding: 24px 16px;
+        }
+
+        h1 {
+          font-size: 2em;
+        }
+
+        .container {
+          padding: 24px;
+        }
+
+        .controls {
+          gap: 12px;
+        }
+
+        .play-btn,
+        .clear-btn {
+          width: 44px;
+          height: 44px;
+          font-size: 16px;
+        }
       }
     </style>
   </head>
@@ -353,67 +531,106 @@
         }, []);
 
         return (
-          <div className="container">
-            <h1 style={{ textAlign: "center", marginBottom: "20px" }}>
-              Audio Transcriber
-            </h1>
+          <div className="app-container">
+            <div className="header">
+              <h1>Audio Transcriber</h1>
+              <p className="subtitle">
+                Record audio and convert it to text with AI-powered
+                transcription
+              </p>
+            </div>
 
-            {/* Waveform Display */}
-            <div className="waveform">
-              <div className="waveform-bars">
-                {isRecording
-                  ? // Generate animated bars when recording
-                    Array.from({ length: 25 }, (_, index) => (
-                      <div
-                        key={index}
-                        className="waveform-bar"
-                        style={{
-                          height: Math.random() * 50 + 10 + "px",
-                          animationDelay: Math.random() * 0.5 + "s",
-                        }}
-                      />
-                    ))
-                  : null}
+            <div className="container">
+              {/* Info Callout */}
+              <div className="info-callout">
+                <span className="info-icon">💡</span>
+                <div className="info-text">
+                  This tool helps you transcribe audio recordings into text. Use
+                  the record button to start capturing audio, then transcribe it
+                  with a single click.
+                </div>
+              </div>
+
+              {/* Waveform Display */}
+              <div className="waveform">
+                <div className="waveform-bars">
+                  {isRecording
+                    ? // Generate animated bars when recording
+                      Array.from({ length: 25 }, (_, index) => (
+                        <div
+                          key={index}
+                          className="waveform-bar"
+                          style={{
+                            height: Math.random() * 50 + 10 + "px",
+                            animationDelay: Math.random() * 0.5 + "s",
+                          }}
+                        />
+                      ))
+                    : null}
+                </div>
+              </div>
+
+              {/* Control Buttons */}
+              <div className="controls">
+                <button
+                  className={`play-btn ${isRecording ? "recording" : ""}`}
+                  onClick={toggleRecording}
+                >
+                  {isRecording ? "⏸ Stop" : "▶ Record"}
+                </button>
+                <button
+                  className="clear-btn"
+                  onClick={async () => {
+                    await clearRecording();
+                    setHasAudio(false);
+                  }}
+                >
+                  Clear
+                </button>
+              </div>
+
+              {/* Transcribe Button */}
+              <button
+                className="transcribe-btn"
+                onClick={transcribeAudio}
+                disabled={!hasAudio || isTranscribing}
+              >
+                {isTranscribing ? "Transcribing..." : "Transcribe"}
+              </button>
+
+              {/* Text Area */}
+              <div className="text-area-container">
+                <textarea
+                  className="text-area"
+                  value={transcription}
+                  onChange={(e) => setTranscription(e.target.value)}
+                  placeholder="Your transcribed text will appear here..."
+                />
+                {transcription && (
+                  <button className="copy-btn" onClick={copyText}>
+                    Copy
+                  </button>
+                )}
+              </div>
+
+              {/* Keyboard Shortcuts */}
+              <div className="keyboard-shortcuts">
+                <h3>Keyboard Shortcuts</h3>
+                <div className="shortcut-list">
+                  <div>
+                    <span className="shortcut-key">Space</span> Start/Stop
+                    recording
+                  </div>
+                  <div>
+                    <span className="shortcut-key">Backspace</span> Clear
+                    recording
+                  </div>
+                  <div>
+                    <span className="shortcut-key">Enter</span> Transcribe audio
+                  </div>
+                </div>
               </div>
             </div>
-
-            {/* Control Buttons */}
-            <div className="controls">
-              <button className="play-btn" onClick={toggleRecording}>
-                {isRecording ? "⏸" : "▶"}
-              </button>
-              <button
-                className="clear-btn"
-                onClick={async () => {
-                  await clearRecording();
-                  setHasAudio(false);
-                }}
-              >
-                ×
-              </button>
-            </div>
-
-            {/* Transcribe Button */}
-            <button
-              className="transcribe-btn"
-              onClick={transcribeAudio}
-              disabled={!hasAudio || isTranscribing}
-            >
-              {isTranscribing ? "Transcribing..." : "Transcribe"}
-            </button>
-
-            {/* Text Area */}
-            <textarea
-              className="text-area"
-              value={transcription}
-              onChange={(e) => setTranscription(e.target.value)}
-              placeholder="Record text and hit transcribe"
-            />
-
-            {/* Copy Button */}
-            <button className="copy-btn" onClick={copyText}>
-              Copy
-            </button>
           </div>
         );
       }
